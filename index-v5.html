@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мопс-зацепер и Венус — Онлайн-команды</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0d1f;
+    color: #f4f6ff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #151936;
+    border: 1px solid #2c3366;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffd166;
+  }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .stat b { color: #72efdd; }
+  canvas {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    border: 2px solid #384180;
+    background: #070917;
+    display: block;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 10px;
+  }
+  .panel {
+    background: #151936;
+    border: 1px solid #2c3366;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .panel h2 {
+    font-size: 14px;
+    color: #ff9f1c;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  label { font-size: 13px; display: flex; justify-content: space-between; }
+  input[type="range"] { width: 100%; accent-color: #ffd166; cursor: pointer; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    background: #283066;
+    color: #ffffff;
+    border: 1px solid #4956a8;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s;
+  }
+  button:hover { background: #36418a; }
+  button:active { transform: scale(0.96); }
+  button.accent { background: #e76f51; border-color: #f4a261; }
+  button.accent:hover { background: #f28466; }
+  button.jump { background: #2a9d8f; border-color: #72efdd; }
+  button.jump:hover { background: #34b5a5; }
+  button.gold { background: #b57c16; border-color: #ffd166; }
+  button.team-venus { background: #1d4ed8; border-color: #60a5fa; }
+  button.team-pugs { background: #9a6700; border-color: #ffd166; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .lb-form, .net-row { display: flex; gap: 6px; }
+  input[type="text"], select, textarea {
+    background: #0c1026;
+    border: 1px solid #394385;
+    border-radius: 8px;
+    color: #fff;
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .lb-form input, .net-row input, .net-row select { flex: 1; min-width: 0; }
+  textarea {
+    width: 100%;
+    height: 54px;
+    resize: vertical;
+    font-family: monospace;
+    font-size: 11px;
+  }
+  ol.lb, ul.roster {
+    padding-left: 18px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge.on { background: #134e4a; color: #5eead4; }
+  .badge.off { background: #3f2d38; color: #fca5a5; }
+  .hint { font-size: 12px; color: #a7b0df; line-height: 1.35; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Мопс-зацепер и Венус — Онлайн-команды</h1>
+    <div class="stats">
+      <div class="stat">Уровень: <b id="uiLevel">1</b> / 100</div>
+      <div class="stat">Локация: <b id="uiLoc">Орбита Земли</b></div>
+      <div class="stat">Очки: <b id="uiScore">0</b></div>
+      <div class="stat">Звёзды: <b id="uiStars">0</b></div>
+      <div class="stat">Дистанция: <b id="uiDist">0</b> км</div>
+    </div>
+  </header>
+
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div class="controls">
+    <div class="panel">
+      <h2>Скорость, прыжок и трюки</h2>
+      <label>
+        <span>Скорость поезда</span>
+        <b id="uiSpeed">250 000 км/ч</b>
+      </label>
+      <input id="speedSlider" type="range" min="0" max="11000000" step="10000" value="250000">
+      <div class="btn-row">
+        <button id="btnZero">0 км/ч</button>
+        <button id="btnHalf">5.5 млн</button>
+        <button id="btnMax" class="gold">11 млн км/ч</button>
+      </div>
+      <div class="btn-row">
+        <button id="btnJump" class="jump">Прыжок мопса (Пробел)</button>
+        <button id="btnFlip" class="accent">Сальто поезда (F)</button>
+        <button id="btnStunt" class="accent">Стант поезда (S)</button>
+      </div>
+      <div class="btn-row">
+        <button id="btnSound">Звук: ВКЛ</button>
+      </div>
+      <div class="hint">Прыгай на Пробел или кнопку, чтобы собирать звёзды и бонусы в воздухе.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Онлайн-команды (P2P WebRTC)</h2>
+      <div class="net-row">
+        <input id="roomCode" type="text" maxlength="16" placeholder="Код комнаты" value="VENUS-1">
+        <select id="teamSelect">
+          <option value="Команда Венус">Команда Венус</option>
+          <option value="Команда Мопсы">Команда Мопсы</option>
+        </select>
+      </div>
+      <div>
+        Статус сети: <span id="netStatus" class="badge off">Ожидание игроков</span>
+        <span class="hint" id="teamScoreUi">Счёт команды: 0</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnHost" class="team-venus">1. Создать приглашение</button>
+        <button id="btnJoin" class="team-pugs">2. Присоединиться по коду</button>
+        <button id="btnAccept">3. Принять ответ</button>
+      </div>
+      <textarea id="signalBox" placeholder="Код подключения WebRTC (обменяйтесь с другом для игры по сети; вкладки одного браузера соединяются автоматически)"></textarea>
+      <ul class="roster" id="rosterList"></ul>
+    </div>
+
+    <div class="panel">
+      <h2>Улучшения поезда</h2>
+      <div class="btn-row">
+        <button id="upgEngine">Турбина ур. <span id="lvEngine">1</span> (<span id="costEngine">100</span>)</button>
+        <button id="upgMagnet">Магнит бонусов ур. <span id="lvMagnet">1</span> (<span id="costMagnet">120</span>)</button>
+        <button id="upgStunt">Трюки ур. <span id="lvStunt">1</span> (<span id="costStunt">150</span>)</button>
+      </div>
+      <div class="hint">Прогресс уровня: <b id="uiLevelProg">0%</b>. Автосохранение активно.</div>
+      <div class="btn-row">
+        <button id="btnReset">Сбросить заезд</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Таблица лидеров (только игроки)</h2>
+      <div class="lb-form">
+        <input id="playerName" type="text" maxlength="16" placeholder="Имя пилота" value="Игрок-1">
+        <button id="btnSaveScore">Сохранить</button>
+      </div>
+      <ol class="lb" id="lbList"></ol>
+      <div class="hint" id="lbEmpty">Ботов нет — отображаются только живые игроки и команды.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MAX_SPEED = 11000000;
+  const MAX_LEVEL = 100;
+  const LB_STORAGE_KEY = "pug_venus_train_lb_v5";
+  const PROGRESS_STORAGE_KEY = "pug_venus_train_progress_v5";
+  const OLD_KEYS = [
+    "pug_venus_train_lb_v1",
+    "pug_venus_train_lb_v2",
+    "pug_venus_train_lb_v3",
+    "pug_venus_train_lb_v4"
+  ];
+  const BANNED_BOT_NAMES = new Set(["Венус", "Капитан Мопс", "Турбо-Корги", "Бот"]);
+  const GRAVITY = 1550;
+  const JUMP_VELOCITY = -670;
+
+  // Очищаем старые хранилища, где могли остаться боты
+  OLD_KEYS.forEach((k) => {
+    try { localStorage.removeItem(k); } catch (_) {}
+  });
+
+  const LOCATIONS = [
+    { name: "Орбита Земли", skyTop: "#070b22", skyBot: "#18285e", accent: "#4cc9f0", planet: "#3a86ff" },
+    { name: "Пояс спутников", skyTop: "#0d0a26", skyBot: "#291a54", accent: "#72efdd", planet: "#64dfdf" },
+    { name: "Солнечный ветер", skyTop: "#1c0d1f", skyBot: "#4a1c36", accent: "#ffbe0b", planet: "#fb5607" },
+    { name: "Облака Венеры", skyTop: "#241608", skyBot: "#6e4214", accent: "#ffd166", planet: "#f4a261" },
+    { name: "Золотой горизонт Венеры", skyTop: "#2b1206", skyBot: "#8c3b11", accent: "#ffe66d", planet: "#ff9f1c" }
+  ];
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const speedSlider = document.getElementById("speedSlider");
+  const uiSpeed = document.getElementById("uiSpeed");
+  const uiLevel = document.getElementById("uiLevel");
+  const uiLoc = document.getElementById("uiLoc");
+  const uiScore = document.getElementById("uiScore");
+  const uiStars = document.getElementById("uiStars");
+  const uiDist = document.getElementById("uiDist");
+  const uiLevelProg = document.getElementById("uiLevelProg");
+  const playerNameInput = document.getElementById("playerName");
+  const roomCodeInput = document.getElementById("roomCode");
+  const teamSelect = document.getElementById("teamSelect");
+  const signalBox = document.getElementById("signalBox");
+  const netStatus = document.getElementById("netStatus");
+  const teamScoreUi = document.getElementById("teamScoreUi");
+  const rosterList = document.getElementById("rosterList");
+  const btnSound = document.getElementById("btnSound");
+
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freqStart, freqEnd, duration, type, volume, delay = 0) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  function playStarSound() {
+    playTone(740, 1180, 0.11, "triangle", 0.14, 0);
+    playTone(1180, 1560, 0.12, "sine", 0.1, 0.06);
+  }
+
+  function playBonusSound() {
+    playTone(520, 780, 0.09, "sine", 0.14, 0);
+    playTone(660, 990, 0.09, "sine", 0.14, 0.06);
+    playTone(880, 1320, 0.14, "triangle", 0.15, 0.12);
+  }
+
+  function playJumpSound() {
+    playTone(230, 510, 0.12, "sine", 0.08, 0);
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === "object") return p;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  const saved = loadProgress();
+  if (saved && typeof saved.playerName === "string" && saved.playerName.trim()) {
+    playerNameInput.value = saved.playerName;
+  }
+  if (saved && typeof saved.team === "string") {
+    teamSelect.value = saved.team;
+  }
+  if (saved && typeof saved.roomCode === "string" && saved.roomCode.trim()) {
+    roomCodeInput.value = saved.roomCode;
+  }
+  if (saved && typeof saved.soundEnabled === "boolean") {
+    soundEnabled = saved.soundEnabled;
+  }
+
+  const state = {
+    speed: saved && Number.isFinite(saved.speed) ? Math.max(0, Math.min(MAX_SPEED, saved.speed)) : 250000,
+    score: saved && Number.isFinite(saved.score) ? Math.max(0, saved.score) : 0,
+    starsCollected: saved && Number.isFinite(saved.starsCollected) ? Math.max(0, saved.starsCollected) : 0,
+    distance: saved && Number.isFinite(saved.distance) ? Math.max(0, saved.distance) : 0,
+    level: saved && Number.isFinite(saved.level) ? Math.max(1, Math.min(MAX_LEVEL, saved.level)) : 1,
+    engineLv: saved && Number.isFinite(saved.engineLv) ? Math.max(1, saved.engineLv) : 1,
+    magnetLv: saved && Number.isFinite(saved.magnetLv) ? Math.max(1, saved.magnetLv) : 1,
+    stuntLv: saved && Number.isFinite(saved.stuntLv) ? Math.max(1, saved.stuntLv) : 1,
+    peerId: saved && typeof saved.peerId === "string" ? saved.peerId : `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    runId: saved && typeof saved.runId === "string" ? saved.runId : `run_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    pugJumpY: 0,
+    pugVelY: 0,
+    pugGrounded: true,
+    flipTimer: 0,
+    stuntTimer: 0,
+    bannerText: "",
+    bannerTimer: 0,
+    bonuses: [],
+    collectStars: [],
+    particles: [],
+    popups: [],
+    stars: Array.from({ length: 110 }, () => ({
+      x: Math.random() * 960,
+      y: Math.random() * 540,
+      z: 0.3 + Math.random() * 1.4
+    }))
+  };
+
+  speedSlider.value = String(state.speed);
+  btnSound.textContent = soundEnabled ? "Звук: ВКЛ" : "Звук: ВЫКЛ";
+
+  // Онлайн-состояние живых игроков (никаких ботов)
+  const remotePeers = new Map();
+  let pc = null;
+  let dataChannel = null;
+  const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("pug_venus_online_v5") : null;
+
+  function encodeSignal(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
+  function decodeSignal(str) {
+    const bin = atob(str.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function waitIceComplete(conn) {
+    return new Promise((resolve) => {
+      if (conn.iceGatheringState === "complete") {
+        resolve();
+        return;
+      }
+      const timer = setTimeout(resolve, 2500);
+      conn.addEventListener("icegatheringstatechange", () => {
+        if (conn.iceGatheringState === "complete") {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+    });
+  }
+
+  function buildPacket() {
+    return {
+      type: "sync",
+      peerId: state.peerId,
+      runId: state.runId,
+      room: (roomCodeInput.value || "VENUS-1").trim().toUpperCase(),
+      name: (playerNameInput.value || "Игрок-1").trim(),
+      team: teamSelect.value,
+      score: Math.floor(state.score),
+      stars: state.starsCollected,
+      level: state.level,
+      pugJumpY: Math.round(state.pugJumpY),
+      speed: state.speed,
+      ts: Date.now()
+    };
+  }
+
+  function handleIncomingPacket(msg) {
+    if (!msg || msg.type !== "sync" || msg.peerId === state.peerId) return;
+    const myRoom = (roomCodeInput.value || "VENUS-1").trim().toUpperCase();
+    if (msg.room !== myRoom) return;
+    if (BANNED_BOT_NAMES.has(msg.name)) return;
+    remotePeers.set(msg.peerId, {
+      peerId: msg.peerId,
+      runId: msg.runId || msg.peerId,
+      name: String(msg.name || "Игрок").slice(0, 16),
+      team: msg.team === "Команда Мопсы" ? "Команда Мопсы" : "Команда Венус",
+      score: Number(msg.score) || 0,
+      stars: Number(msg.stars) || 0,
+      level: Number(msg.level) || 1,
+      pugJumpY: Number(msg.pugJumpY) || 0,
+      lastSeen: Date.now()
+    });
+    upsertLeaderboardEntry({
+      runId: msg.runId || msg.peerId,
+      name: String(msg.name || "Игрок").slice(0, 16),
+      team: msg.team === "Команда Мопсы" ? "Команда Мопсы" : "Команда Венус",
+      score: Number(msg.score) || 0,
+      level: Number(msg.level) || 1,
+      stars: Number(msg.stars) || 0
+    });
+    updateNetworkUI();
+  }
+
+  function sendSyncPacket() {
+    const pkt = buildPacket();
+    if (bc) {
+      try { bc.postMessage(pkt); } catch (_) {}
+    }
+    if (dataChannel && dataChannel.readyState === "open") {
+      try { dataChannel.send(JSON.stringify(pkt)); } catch (_) {}
+    }
+  }
+
+  if (bc) {
+    bc.onmessage = (e) => handleIncomingPacket(e.data);
+  }
+
+  function setupDataChannel(ch) {
+    dataChannel = ch;
+    ch.onopen = () => {
+      updateNetworkUI();
+      sendSyncPacket();
+      showBanner("Игрок подключён по сети!");
+    };
+    ch.onclose = () => updateNetworkUI();
+    ch.onmessage = (e) => {
+      try { handleIncomingPacket(JSON.parse(e.data)); } catch (_) {}
+    };
+  }
+
+  function createPeerConnection() {
+    if (pc) {
+      try { pc.close(); } catch (_) {}
+    }
+    pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    });
+    pc.ondatachannel = (e) => setupDataChannel(e.channel);
+    pc.onconnectionstatechange = () => updateNetworkUI();
+    return pc;
+  }
+
+  document.getElementById("btnHost").onclick = async () => {
+    try {
+      const conn = createPeerConnection();
+      setupDataChannel(conn.createDataChannel("team-game"));
+      const offer = await conn.createOffer();
+      await conn.setLocalDescription(offer);
+      await waitIceComplete(conn);
+      signalBox.value = encodeSignal(conn.localDescription);
+      signalBox.select();
+      showBanner("Код приглашения создан — отправь другу");
+    } catch (_) {
+      showBanner("Не удалось создать код WebRTC");
+    }
+  };
+
+  document.getElementById("btnJoin").onclick = async () => {
+    try {
+      const remoteDesc = decodeSignal(signalBox.value);
+      const conn = createPeerConnection();
+      await conn.setRemoteDescription(remoteDesc);
+      const answer = await conn.createAnswer();
+      await conn.setLocalDescription(answer);
+      await waitIceComplete(conn);
+      signalBox.value = encodeSignal(conn.localDescription);
+      signalBox.select();
+      showBanner("Ответ готов — передай создателю комнаты");
+    } catch (_) {
+      showBanner("Вставь корректный код приглашения");
+    }
+  };
+
+  document.getElementById("btnAccept").onclick = async () => {
+    try {
+      if (!pc) return;
+      const answerDesc = decodeSignal(signalBox.value);
+      await pc.setRemoteDescription(answerDesc);
+      showBanner("Соединение установлено!");
+    } catch (_) {
+      showBanner("Вставь корректный код ответа");
+    }
+  };
+
+  function updateNetworkUI() {
+    const now = Date.now();
+    for (const [id, p] of remotePeers.entries()) {
+      if (now - p.lastSeen > 8000) remotePeers.delete(id);
+    }
+    const connected = (dataChannel && dataChannel.readyState === "open") || remotePeers.size > 0;
+    netStatus.textContent = connected ? `В сети: ${1 + remotePeers.size} игр.` : "Ожидание игроков";
+    netStatus.className = `badge ${connected ? "on" : "off"}`;
+
+    let myTeamScore = Math.floor(state.score);
+    rosterList.innerHTML = "";
+
+    const selfLi = document.createElement("li");
+    selfLi.textContent = `${(playerNameInput.value || "Игрок-1").trim()} (ты) — ${teamSelect.value}: ${fmt(state.score)} очк.`;
+    rosterList.appendChild(selfLi);
+
+    for (const p of remotePeers.values()) {
+      if (p.team === teamSelect.value) myTeamScore += p.score;
+      const li = document.createElement("li");
+      li.textContent = `${p.name} — ${p.team}: ${fmt(p.score)} очк. (ур. ${p.level})`;
+      rosterList.appendChild(li);
+    }
+    teamScoreUi.textContent = `Счёт твоей команды: ${fmt(myTeamScore)}`;
+  }
+
+  function fmt(n) {
+    return Math.floor(n).toLocaleString("ru-RU");
+  }
+
+  function levelThreshold(lv) {
+    return Math.floor(250 * Math.pow(lv, 1.32));
+  }
+
+  function upgradeCost(base, lv) {
+    return Math.floor(base * Math.pow(1.65, lv - 1));
+  }
+
+  function currentLocation() {
+    const idx = Math.min(LOCATIONS.length - 1, Math.floor((state.level - 1) / 20));
+    return LOCATIONS[idx];
+  }
+
+  function loadLeaderboard() {
+    try {
+      const raw = localStorage.getItem(LB_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((e) => e && !e.isBot && !BANNED_BOT_NAMES.has(e.name));
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveLeaderboard(list) {
+    try {
+      const clean = list.filter((e) => e && !e.isBot && !BANNED_BOT_NAMES.has(e.name)).slice(0, 10);
+      localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_) {}
+  }
+
+  let leaderboard = loadLeaderboard();
+
+  function upsertLeaderboardEntry(entry) {
+    if (!entry || entry.isBot || BANNED_BOT_NAMES.has(entry.name)) return;
+    const existing = leaderboard.find((item) => item.runId === entry.runId);
+    if (existing) {
+      existing.name = entry.name;
+      existing.team = entry.team;
+      existing.score = Math.max(existing.score, entry.score);
+      existing.level = Math.max(existing.level, entry.level);
+      existing.stars = Math.max(existing.stars || 0, entry.stars || 0);
+    } else {
+      leaderboard.push(entry);
+    }
+    leaderboard = leaderboard
+      .filter((e) => e && !e.isBot && !BANNED_BOT_NAMES.has(e.name))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+    saveLeaderboard(leaderboard);
+    renderLeaderboard();
+  }
+
+  function syncRunToLeaderboard(force) {
+    const roundedScore = Math.floor(state.score);
+    if (!force && roundedScore <= 0 && state.starsCollected <= 0 && state.level <= 1) return;
+    upsertLeaderboardEntry({
+      runId: state.runId,
+      name: (playerNameInput.value || "Игрок-1").trim(),
+      team: teamSelect.value,
+      score: roundedScore,
+      level: state.level,
+      stars: state.starsCollected
+    });
+  }
+
+  function saveProgress(alsoSyncLb = false) {
+    try {
+      localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({
+          speed: state.speed,
+          score: state.score,
+          starsCollected: state.starsCollected,
+          distance: state.distance,
+          level: state.level,
+          engineLv: state.engineLv,
+          magnetLv: state.magnetLv,
+          stuntLv: state.stuntLv,
+          peerId: state.peerId,
+          runId: state.runId,
+          playerName: (playerNameInput.value || "Игрок-1").trim(),
+          team: teamSelect.value,
+          roomCode: (roomCodeInput.value || "VENUS-1").trim(),
+          soundEnabled
+        })
+      );
+    } catch (_) {}
+    if (alsoSyncLb) syncRunToLeaderboard(false);
+  }
+
+  function renderLeaderboard() {
+    const ol = document.getElementById("lbList");
+    const empty = document.getElementById("lbEmpty");
+    ol.innerHTML = "";
+    const sorted = leaderboard
+      .filter((e) => e && !e.isBot && !BANNED_BOT_NAMES.has(e.name))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
+    empty.style.display = sorted.length === 0 ? "block" : "none";
+    sorted.forEach((entry) => {
+      const li = document.createElement("li");
+      const starPart = entry.stars ? `, ★ ${fmt(entry.stars)}` : "";
+      const teamPart = entry.team ? ` [${entry.team}]` : "";
+      li.textContent = `${entry.name}${teamPart} — ${fmt(entry.score)} очк. (ур. ${entry.level}${starPart})`;
+      ol.appendChild(li);
+    });
+  }
+
+  function showBanner(text) {
+    state.bannerText = text;
+    state.bannerTimer = 1.6;
+  }
+
+  function spawnPopup(x, y, text, color) {
+    state.popups.push({ x, y, text, color, life: 0.9 });
+  }
+
+  function spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 60 + Math.random() * 190;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.35,
+        color
+      });
+    }
+  }
+
+  function drawStarShape(cx, cy, spikes, outerR, innerR, color) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function triggerJump() {
+    ensureAudio();
+    if (!state.pugGrounded) return;
+    state.pugGrounded = false;
+    state.pugVelY = JUMP_VELOCITY;
+    playJumpSound();
+    spawnBurst(472, 323, "#72efdd", 10);
+    sendSyncPacket();
+  }
+
+  function triggerFlip() {
+    ensureAudio();
+    if (state.flipTimer > 0) return;
+    state.flipTimer = 0.85;
+    const bonus = 80 * state.stuntLv + Math.floor((state.speed / MAX_SPEED) * 180);
+    state.score += bonus;
+    playBonusSound();
+    spawnBurst(440, 310, "#ffd166", 18);
+    showBanner(`САЛЬТО ПОЕЗДА! +${fmt(bonus)}`);
+    saveProgress(true);
+    sendSyncPacket();
+  }
+
+  function triggerStunt() {
+    ensureAudio();
+    if (state.stuntTimer > 0) return;
+    state.stuntTimer = 1.05;
+    const bonus = 110 * state.stuntLv + Math.floor((state.speed / MAX_SPEED) * 240);
+    state.score += bonus;
+    playBonusSound();
+    spawnBurst(480, 290, "#72efdd", 22);
+    showBanner(`МЕГА-СТАНТ КОМАНДЫ! +${fmt(bonus)}`);
+    saveProgress(true);
+    sendSyncPacket();
+  }
+
+  function spawnStarArc() {
+    if (state.collectStars.length > 10) return;
+    const baseY = 175 + Math.random() * 65;
+    for (let i = 0; i < 3; i++) {
+      state.collectStars.push({
+        x: 980 + i * 48,
+        y: baseY - (i === 1 ? 26 : 0),
+        r: 14,
+        pts: 45
+      });
+    }
+  }
+
+  function spawnBonus() {
+    if (state.bonuses.length > 7) return;
+    const types = [
+      { kind: "Косточка", color: "#ffd166", pts: 60 },
+      { kind: "Кристалл Венеры", color: "#72efdd", pts: 110 },
+      { kind: "Нитро-звезда", color: "#ff6b6b", pts: 150 }
+    ];
+    const t = types[Math.floor(Math.random() * types.length)];
+    state.bonuses.push({
+      x: 990,
+      y: 165 + Math.random() * 100,
+      r: 17,
+      ...t
+    });
+  }
+
+  function getTrainPose() {
+    const baseX = 430;
+    let baseY = 365;
+    let rot = 0;
+
+    if (state.flipTimer > 0) {
+      const p = 1 - state.flipTimer / 0.85;
+      rot = p * Math.PI * 2;
+      baseY -= Math.sin(p * Math.PI) * 115;
+    }
+    if (state.stuntTimer > 0) {
+      const p = 1 - state.stuntTimer / 1.05;
+      rot += Math.sin(p * Math.PI * 2) * 0.36;
+      baseY -= Math.sin(p * Math.PI) * 85;
+    }
+
+    return { baseX, baseY, rot };
+  }
+
+  function getPugWorldPos(pose) {
+    const lx = 42;
+    const ly = -42 + state.pugJumpY;
+    const cos = Math.cos(pose.rot);
+    const sin = Math.sin(pose.rot);
+    return {
+      x: pose.baseX + lx * cos - ly * sin,
+      y: pose.baseY + lx * sin + ly * cos
+    };
+  }
+
+  function syncUI() {
+    uiSpeed.textContent = `${fmt(state.speed)} км/ч`;
+    uiLevel.textContent = String(state.level);
+    uiLoc.textContent = currentLocation().name;
+    uiScore.textContent = fmt(state.score);
+    uiStars.textContent = fmt(state.starsCollected);
+    uiDist.textContent = fmt(state.distance);
+
+    const prevReq = state.level === 1 ? 0 : levelThreshold(state.level - 1);
+    const nextReq = levelThreshold(state.level);
+    const pct = state.level >= MAX_LEVEL
+      ? 100
+      : Math.max(0, Math.min(100, Math.floor(((state.distance - prevReq) / (nextReq - prevReq)) * 100)));
+    uiLevelProg.textContent = `${pct}%`;
+
+    const cEng = upgradeCost(100, state.engineLv);
+    const cMag = upgradeCost(120, state.magnetLv);
+    const cSt = upgradeCost(150, state.stuntLv);
+    document.getElementById("lvEngine").textContent = state.engineLv;
+    document.getElementById("costEngine").textContent = fmt(cEng);
+    document.getElementById("upgEngine").disabled = state.score < cEng;
+
+    document.getElementById("lvMagnet").textContent = state.magnetLv;
+    document.getElementById("costMagnet").textContent = fmt(cMag);
+    document.getElementById("upgMagnet").disabled = state.score < cMag;
+
+    document.getElementById("lvStunt").textContent = state.stuntLv;
+    document.getElementById("costStunt").textContent = fmt(cSt);
+    document.getElementById("upgStunt").disabled = state.score < cSt;
+  }
+
+  btnSound.onclick = () => {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? "Звук: ВКЛ" : "Звук: ВЫКЛ";
+    if (soundEnabled) playStarSound();
+    saveProgress(false);
+  };
+
+  playerNameInput.addEventListener("change", () => {
+    saveProgress(true);
+    sendSyncPacket();
+  });
+  teamSelect.addEventListener("change", () => {
+    saveProgress(true);
+    sendSyncPacket();
+    updateNetworkUI();
+  });
+  roomCodeInput.addEventListener("change", () => {
+    remotePeers.clear();
+    saveProgress(false);
+    sendSyncPacket();
+    updateNetworkUI();
+  });
+
+  speedSlider.addEventListener("input", () => {
+    state.speed = Number(speedSlider.value);
+    saveProgress(false);
+  });
+  document.getElementById("btnZero").onclick = () => { state.speed = 0; speedSlider.value = 0; saveProgress(false); };
+  document.getElementById("btnHalf").onclick = () => { state.speed = 5500000; speedSlider.value = 5500000; saveProgress(false); };
+  document.getElementById("btnMax").onclick = () => { state.speed = MAX_SPEED; speedSlider.value = MAX_SPEED; saveProgress(false); };
+  document.getElementById("btnJump").onclick = triggerJump;
+  document.getElementById("btnFlip").onclick = triggerFlip;
+  document.getElementById("btnStunt").onclick = triggerStunt;
+
+  document.getElementById("upgEngine").onclick = () => {
+    const c = upgradeCost(100, state.engineLv);
+    if (state.score >= c) {
+      state.score -= c;
+      state.engineLv++;
+      playBonusSound();
+      showBanner(`Турбина улучшена до ур. ${state.engineLv}!`);
+      saveProgress(true);
+    }
+  };
+  document.getElementById("upgMagnet").onclick = () => {
+    const c = upgradeCost(120, state.magnetLv);
+    if (state.score >= c) {
+      state.score -= c;
+      state.magnetLv++;
+      playBonusSound();
+      showBanner(`Магнит улучшен до ур. ${state.magnetLv}!`);
+      saveProgress(true);
+    }
+  };
+  document.getElementById("upgStunt").onclick = () => {
+    const c = upgradeCost(150, state.stuntLv);
+    if (state.score >= c) {
+      state.score -= c;
+      state.stuntLv++;
+      playBonusSound();
+      showBanner(`Трюки улучшены до ур. ${state.stuntLv}!`);
+      saveProgress(true);
+    }
+  };
+
+  document.getElementById("btnSaveScore").onclick = () => {
+    syncRunToLeaderboard(true);
+    saveProgress(false);
+    sendSyncPacket();
+    playStarSound();
+    showBanner("Рекорд сохранён!");
+  };
+
+  document.getElementById("btnReset").onclick = () => {
+    syncRunToLeaderboard(false);
+    state.score = 0;
+    state.starsCollected = 0;
+    state.distance = 0;
+    state.level = 1;
+    state.engineLv = 1;
+    state.magnetLv = 1;
+    state.stuntLv = 1;
+    state.runId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    state.pugJumpY = 0;
+    state.pugVelY = 0;
+    state.pugGrounded = true;
+    state.bonuses = [];
+    state.collectStars = [];
+    saveProgress(false);
+    sendSyncPacket();
+    showBanner("Новый заезд к Венере!");
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      triggerJump();
+    }
+    if (e.key.toLowerCase() === "f") triggerFlip();
+    if (e.key.toLowerCase() === "s") triggerStunt();
+  });
+
+  window.addEventListener("beforeunload", () => saveProgress(true));
+
+  canvas.addEventListener("pointerdown", (e) => {
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * 960;
+    const cy = ((e.clientY - rect.top) / rect.height) * 540;
+    for (let i = state.bonuses.length - 1; i >= 0; i--) {
+      const b = state.bonuses[i];
+      if (Math.hypot(b.x - cx, b.y - cy) <= b.r + 24) {
+        const gain = b.pts * state.stuntLv;
+        state.score += gain;
+        playBonusSound();
+        spawnBurst(b.x, b.y, b.color, 14);
+        spawnPopup(b.x, b.y - 10, `+${fmt(gain)}`, b.color);
+        state.bonuses.splice(i, 1);
+        saveProgress(true);
+        sendSyncPacket();
+      }
+    }
+  });
+
+  let bonusTimer = 0;
+  let starArcTimer = 0;
+  let autosaveTimer = 0;
+  let netTimer = 0;
+  let last = performance.now();
+
+  function drawPug(x, y, scarfColor, label) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "#e0b783";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(14, -14, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3b2c20";
+    ctx.beginPath();
+    ctx.ellipse(20, -11, 8, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(6, -27, 7, 8);
+    ctx.fillRect(18, -27, 7, 8);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(17, -16, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc(18, -16, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = scarfColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(4, -5);
+    ctx.quadraticCurveTo(-24, -12, -38, -2);
+    ctx.stroke();
+    if (label) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, 6, -34);
+    }
+    ctx.restore();
+  }
+
+  function drawTrain(time, pose) {
+    ctx.save();
+    ctx.translate(pose.baseX, pose.baseY);
+    ctx.rotate(pose.rot);
+
+    const flame = 28 + (state.speed / MAX_SPEED) * (130 + state.engineLv * 24) + Math.sin(time * 35) * 14;
+    if (state.speed > 0) {
+      const grad = ctx.createLinearGradient(-155, 0, -155 - flame, 0);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.35, "#ffd166");
+      grad.addColorStop(1, "rgba(255, 90, 31, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-150, -14);
+      ctx.lineTo(-150 - flame, 0);
+      ctx.lineTo(-150, 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#2b3570";
+    ctx.strokeStyle = "#72efdd";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-150, -28, 300, 56, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffd166";
+    for (let wx = -110; wx <= 90; wx += 50) {
+      ctx.fillRect(wx, -19, 28, 13);
+    }
+
+    ctx.fillStyle = "#0c1026";
+    ctx.beginPath();
+    ctx.roundRect(-72, 1, 144, 21, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#ffd166";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffd166";
+    ctx.font = "900 15px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ВЕНУС", 0, 12);
+    ctx.textBaseline = "alphabetic";
+
+    // Отрисовываем только живых подключённых игроков (никаких ботов)
+    let slot = 0;
+    for (const p of remotePeers.values()) {
+      const px = -55 - slot * 48;
+      const scarf = p.team === "Команда Венус" ? "#60a5fa" : "#ffd166";
+      drawPug(px, -42 + (p.pugJumpY || 0), scarf, p.name);
+      slot++;
+      if (slot >= 3) break;
+    }
+
+    const myScarf = teamSelect.value === "Команда Венус" ? "#60a5fa" : "#ff4d6d";
+    drawPug(42, -42 + state.pugJumpY, myScarf, (playerNameInput.value || "Игрок-1").trim());
+
+    ctx.restore();
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const speedRatio = state.speed / MAX_SPEED;
+    const boost = 1 + (state.engineLv - 1) * 0.28;
+
+    state.distance += (state.speed / 36000) * dt * boost;
+    state.score += speedRatio * 28 * dt * boost;
+
+    while (state.level < MAX_LEVEL && state.distance >= levelThreshold(state.level)) {
+      state.level++;
+      state.score += 120 * state.level;
+      playBonusSound();
+      showBanner(`НОВЫЙ УРОВЕНЬ ${state.level}!`);
+      saveProgress(true);
+    }
+
+    autosaveTimer += dt;
+    if (autosaveTimer >= 1.5) {
+      autosaveTimer = 0;
+      saveProgress(true);
+    }
+
+    netTimer += dt;
+    if (netTimer >= 0.16) {
+      netTimer = 0;
+      sendSyncPacket();
+      updateNetworkUI();
+    }
+
+    if (!state.pugGrounded) {
+      state.pugVelY += GRAVITY * dt;
+      state.pugJumpY += state.pugVelY * dt;
+      if (state.pugJumpY >= 0) {
+        state.pugJumpY = 0;
+        state.pugVelY = 0;
+        state.pugGrounded = true;
+      }
+    }
+
+    if (state.flipTimer > 0) state.flipTimer = Math.max(0, state.flipTimer - dt);
+    if (state.stuntTimer > 0) state.stuntTimer = Math.max(0, state.stuntTimer - dt);
+    if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+
+    bonusTimer += dt * (0.6 + speedRatio * 2.1);
+    if (bonusTimer >= 1.25) {
+      bonusTimer = 0;
+      spawnBonus();
+    }
+
+    starArcTimer += dt * (0.65 + speedRatio * 1.9);
+    if (starArcTimer >= 1.8) {
+      starArcTimer = 0;
+      spawnStarArc();
+    }
+
+    const loc = currentLocation();
+    const bg = ctx.createLinearGradient(0, 0, 0, 540);
+    bg.addColorStop(0, loc.skyTop);
+    bg.addColorStop(1, loc.skyBot);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 960, 540);
+
+    const venusScale = 0.7 + (state.level / MAX_LEVEL) * 1.1;
+    ctx.fillStyle = loc.planet;
+    ctx.beginPath();
+    ctx.arc(810, 125, 58 * venusScale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.8)";
+    for (const s of state.stars) {
+      const move = (40 + speedRatio * 1850 * boost) * s.z * dt;
+      const streak = Math.min(95, 2 + speedRatio * 75 * s.z);
+      ctx.lineWidth = s.z > 1.2 ? 2.2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - streak, s.y);
+      ctx.stroke();
+      s.x -= move;
+      if (s.x < -streak) {
+        s.x = 965;
+        s.y = Math.random() * 540;
+      }
+    }
+
+    ctx.strokeStyle = loc.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 398);
+    ctx.lineTo(960, 398);
+    ctx.stroke();
+
+    const pose = getTrainPose();
+    const pugPos = getPugWorldPos(pose);
+    const pugJumping = !state.pugGrounded;
+    const magnetRange = (pugJumping ? 120 : 60) + (state.magnetLv - 1) * 55;
+
+    for (let i = state.collectStars.length - 1; i >= 0; i--) {
+      const st = state.collectStars[i];
+      st.x -= (155 + speedRatio * 540) * dt;
+      const dPug = Math.hypot(pugPos.x - st.x, pugPos.y - st.y);
+
+      if (pugJumping && dPug < magnetRange) {
+        st.x += ((pugPos.x - st.x) / Math.max(1, dPug)) * 460 * dt;
+        st.y += ((pugPos.y - st.y) / Math.max(1, dPug)) * 460 * dt;
+      }
+      if (pugJumping && dPug < 56) {
+        const gain = st.pts * state.stuntLv;
+        state.score += gain;
+        state.starsCollected += 1;
+        playStarSound();
+        spawnBurst(st.x, st.y, "#ffe66d", 12);
+        spawnPopup(st.x, st.y - 10, `★ +${fmt(gain)}`, "#ffe66d");
+        state.collectStars.splice(i, 1);
+        saveProgress(true);
+        continue;
+      }
+      if (st.x < -30) {
+        state.collectStars.splice(i, 1);
+        continue;
+      }
+      drawStarShape(st.x, st.y, 5, st.r, st.r * 0.48, "#ffe66d");
+    }
+
+    for (let i = state.bonuses.length - 1; i >= 0; i--) {
+      const b = state.bonuses[i];
+      b.x -= (150 + speedRatio * 560) * dt;
+      const dPug = Math.hypot(pugPos.x - b.x, pugPos.y - b.y);
+
+      if (pugJumping && dPug < magnetRange) {
+        b.x += ((pugPos.x - b.x) / Math.max(1, dPug)) * 460 * dt;
+        b.y += ((pugPos.y - b.y) / Math.max(1, dPug)) * 460 * dt;
+      }
+      if (pugJumping && dPug < 58) {
+        const gain = b.pts * state.stuntLv;
+        state.score += gain;
+        playBonusSound();
+        spawnBurst(b.x, b.y, b.color, 14);
+        spawnPopup(b.x, b.y - 10, `+${fmt(gain)}`, b.color);
+        state.bonuses.splice(i, 1);
+        saveProgress(true);
+        continue;
+      }
+      if (b.x < -30) {
+        state.bonuses.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b0d1f";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("+", b.x, b.y + 4);
+    }
+
+    drawTrain(now / 1000, pose);
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 42 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) {
+        state.popups.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, pop.life);
+      ctx.fillStyle = pop.color;
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.globalAlpha = 1;
+    }
+
+    if (state.bannerTimer > 0) {
+      ctx.fillStyle = "rgba(11, 13, 31, 0.78)";
+      ctx.fillRect(240, 26, 480, 44);
+      ctx.fillStyle = "#ffd166";
+      ctx.font = "bold 19px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(state.bannerText, 480, 55);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  }
+
+  renderLeaderboard();
+  updateNetworkUI();
+  syncUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
